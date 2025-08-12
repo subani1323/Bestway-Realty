@@ -15,3 +15,100 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
     monospace;
 }
+
+/* Print Styles */
+@media print {
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .print\\:hidden {
+    display: none !important;
+  }
+
+  .print\\:block {
+    display: block !important;
+  }
+
+  .print\\:mb-6 {
+    margin-bottom: 1.5rem !important;
+  }
+
+  .print\\:border-b-2 {
+    border-bottom-width: 2px !important;
+  }
+
+  .print\\:border-gray-300 {
+    border-color: #d1d5db !important;
+  }
+
+  .print\\:pb-4 {
+    padding-bottom: 1rem !important;
+  }
+
+  .print\\:mb-6 {
+    margin-bottom: 1.5rem !important;
+  }
+
+  .print\\:w-16 {
+    width: 4rem !important;
+  }
+
+  .print\\:h-16 {
+    height: 4rem !important;
+  }
+
+  .print\\:mr-4 {
+    margin-right: 1rem !important;
+  }
+
+  .print\\:text-2xl {
+    font-size: 1.5rem !important;
+  }
+
+  .print\\:font-bold {
+    font-weight: 700 !important;
+  }
+
+  .print\\:text-gray-800 {
+    color: #1f2937 !important;
+  }
+
+  .print\\:text-gray-600 {
+    color: #4b5563 !important;
+  }
+
+  .print\\:text-sm {
+    font-size: 0.875rem !important;
+  }
+
+  .print\\:text-right {
+    text-align: right !important;
+  }
+
+  /* Hide navigation elements when printing */
+  nav,
+  .sidebar,
+  .navbar {
+    display: none !important;
+  }
+
+  /* Ensure tables print properly */
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  th,
+  td {
+    border: 1px solid #d1d5db !important;
+    padding: 0.5rem !important;
+    text-align: left !important;
+  }
+
+  th {
+    background-color: #f9fafb !important;
+    font-weight: 600 !important;
+  }
+}

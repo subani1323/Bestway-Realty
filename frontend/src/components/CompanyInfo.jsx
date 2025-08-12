@@ -1,42 +1,74 @@
 import React, { useState } from "react";
-import LedgerModal from "./GeneralLedgerForm";
+import Navbar from "./Navbar";
+import CompanyProfileForm from "./CompanyProfileForm";
+import GeneralLedgerForm from "./GeneralLedgerForm";
+import MLSFeeForm from "./MLSFeeForm";
+import MiscSettingsForm from "./MiscSettingsForm";
 
 const cardItems = [
-  "General Ledger Account Setup",
-  "Miscellaneous Settings",
-  "Trade Options Setup",
-  "Company Profile",
-  "Miscellaneous Entries Setup",
-  "MLS Fee Setup",
+  { name: "General Ledger Account Setup", route: "ledger" },
+  { name: "Miscellaneous Settings", route: "misc" },
+  { name: "MLS Fee Setup", route: "mls" },
 ];
 
 const CompanyInfo = () => {
-  const [showModal, setShowModal] = useState(false);
+  const [selectedForm, setSelectedForm] = useState(null);
+  const [showProfileForm, setShowProfileForm] = useState(false);
 
   const handleCardClick = (item) => {
-    if (item === "General Ledger Account Setup") {
-      setShowModal(true);
+    setSelectedForm(item.route);
+    setShowProfileForm(false);
+  };
+
+  const renderForm = () => {
+    if (showProfileForm) {
+      return <CompanyProfileForm setShowProfileForm={setShowProfileForm} />;
+    }
+
+    switch (selectedForm) {
+      case "ledger":
+        return <GeneralLedgerForm setSelectedForm={setSelectedForm} />;
+      case "mls":
+        return <MLSFeeForm setSelectedForm={setSelectedForm} />;
+      case "misc":
+        return <MiscSettingsForm setSelectedForm={setSelectedForm} />;
+      default:
+        return (
+          <div className="container mx-auto px-4 py-8">
+            <h1 className="text-3xl font-bold text-gray-800 mb-8">
+              Company Information
+            </h1>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div
+                onClick={() => setShowProfileForm(true)}
+                className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer"
+              >
+                <h2 className="text-xl font-semibold text-gray-800">
+                  Company Profile
+                </h2>
+              </div>
+
+              {cardItems.map((item) => (
+                <div
+                  key={item.route}
+                  onClick={() => handleCardClick(item)}
+                  className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer"
+                >
+                  <h2 className="text-xl font-semibold text-gray-800">
+                    {item.name}
+                  </h2>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
     }
   };
 
   return (
-    <div className="px-10 py-16 bg-gray-100 min-h-screen">
-      <h1 className="text-3xl font-bold text-center text-gray-800 mb-10">
-        Company Information
-      </h1>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {cardItems.map((item, index) => (
-          <div
-            key={index}
-            onClick={() => handleCardClick(item)}
-            className="bg-white rounded-xl shadow-md hover:shadow-lg p-6 transition-transform transform hover:-translate-y-1 cursor-pointer"
-          >
-            <p className="text-lg font-medium text-gray-700">{item}</p>
-          </div>
-        ))}
-      </div>
-
-      {showModal && <LedgerModal onClose={() => setShowModal(false)} />}
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      {renderForm()}
     </div>
   );
 };

@@ -6,7 +6,7 @@ import {
   createUserWithEmailAndPassword,
 } from "firebase/auth";
 import { FcGoogle } from "react-icons/fc";
-import companyLogo from "../Assets/logo.jpeg";
+import companyLogo from "../Assets/logo1.jpg";
 
 const Login = ({ setUser }) => {
   const [email, setEmail] = useState("");
@@ -135,7 +135,7 @@ const Login = ({ setUser }) => {
                   setErrorMsg("");
                   clearFields();
                 }}
-                className="text-yellow-500 font-semibold hover:underline"
+                className="text-blue-900 font-semibold hover:underline"
               >
                 Sign Up
               </button>
@@ -166,7 +166,7 @@ const Login = ({ setUser }) => {
                   setErrorMsg("");
                   clearFields();
                 }}
-                className="text-yellow-500 font-semibold hover:underline"
+                className="text-blue-900 font-semibold hover:underline"
               >
                 Login
               </button>

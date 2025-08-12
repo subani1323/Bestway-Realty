@@ -1,14 +1,8 @@
 const mongoose = require("mongoose");
 
-const ReminderSchema = new mongoose.Schema({
-  date: {
-    type: String,
-    required: true,
-  },
-  reminder: {
-    type: String,
-    required: true,
-  },
+const reminderSchema = new mongoose.Schema({
+  date: { type: String, required: true }, // or Date if you prefer
+  reminder: { type: String, required: true },
 });
 
-module.exports = mongoose.model("Reminder", ReminderSchema);
+module.exports = mongoose.model("Reminder", reminderSchema);

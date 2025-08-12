@@ -1,43 +1,136 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaBell, FaUser, FaBoxOpen } from "react-icons/fa";
+import {
+  FaBell,
+  FaUser,
+  FaListAlt,
+  FaUserTie,
+  FaHandshake,
+  FaFileAlt,
+  FaRegBuilding,
+  FaMoneyBillWave,
+  FaCog,
+  FaChartBar,
+  FaUserFriends,
+  FaBalanceScale,
+} from "react-icons/fa"; // Added FaFileAlt, FaRegBuilding, FaMoneyBillWave, FaCog, FaChartBar, FaBalanceScale
+import TrialBalanceCard from "./TrialBalanceCard";
+import Navbar from "./Navbar";
 
 const databases = [
   {
     id: "reminders",
     name: "Reminders Database",
-    icon: <FaBell size={40} className="text-yellow-500" />,
+    icon: <FaBell size={40} className="text-blue-900" />,
+    route: "/database/reminders",
   },
   {
-    id: "users",
+    id: "company-profile",
     name: "Company Profile Database",
-    icon: <FaUser size={40} className="text-yellow-500" />,
+    icon: <FaUser size={40} className="text-blue-900" />,
+    route: "/company-profile-db",
   },
   {
-    id: "products",
-    name: "Products Database",
-    icon: <FaBoxOpen size={40} className="text-yellow-500" />,
+    id: "listing-info",
+    name: "Listing Info Database",
+    icon: <FaListAlt size={40} className="text-blue-900" />,
+    route: "/listing-info-db",
+  },
+  {
+    id: "agent-info",
+    name: "Agent Info Database",
+    icon: <FaUserTie size={40} className="text-blue-900" />,
+    route: "/agent-info-db",
+  },
+  {
+    id: "trade-info",
+    name: "Trade Info Database",
+    icon: <FaHandshake size={40} className="text-blue-900" />,
+    route: "/trade-db",
+  },
+  {
+    id: "finance-db",
+    name: "Finance Database",
+    icon: <FaMoneyBillWave size={40} className="text-blue-900" />,
+    route: "/finance-db",
+  },
+  {
+    id: "vendor-info",
+    name: "Vendor Info Database",
+    icon: <FaUserFriends size={40} className="text-blue-900" />,
+    route: "/vendor-info-db",
+  },
+  {
+    id: "trial-balance",
+    name: "Trial Balance",
+    icon: <FaBalanceScale size={40} className="text-blue-900" />,
+    route: "/trial-balance",
   },
   // Add more database cards here as needed
 ];
 
 const Database = () => {
   const navigate = useNavigate();
+  const [selectedCard, setSelectedCard] = useState(null);
+
+  useEffect(() => {
+    // Check if user is admin (you can replace this with your actual auth logic)
+    const isAdmin = sessionStorage.getItem("isAdmin") === "true";
+    if (!isAdmin) {
+      navigate("/");
+    }
+  }, [navigate]);
+
+  const handleCardClick = (database) => {
+    if (database.id === "trial-balance") {
+      setSelectedCard(database);
+    } else {
+      navigate(database.route);
+    }
+  };
+
+  const cardStyle =
+    "p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 ease-in-out";
+  const iconStyle = "text-5xl text-blue-900 mb-4"; // Updated to navy blue
 
   return (
-    <div className="p-8 min-h-screen bg-gray-50">
-      <h1 className="text-4xl font-bold mb-10 text-center">Databases</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-        {databases.map(({ id, name, icon }) => (
-          <div
-            key={id}
-            onClick={() => navigate(`/database/${id}`)}
-            className="cursor-pointer flex flex-col items-center justify-center p-8 border rounded-lg shadow-md hover:shadow-xl transition bg-white"
-          >
-            {icon}
-            <h2 className="mt-4 text-xl font-semibold text-center">{name}</h2>
-          </div>
-        ))}
+    <div className="bg-gray-100 min-h-screen">
+      <Navbar />
+      <div className="p-8">
+        {selectedCard ? (
+          <>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-800 mb-6">
+                {selectedCard.name}
+              </h1>
+              <TrialBalanceCard />
+            </div>
+            <div className="mt-6">
+              <button
+                onClick={() => setSelectedCard(null)}
+                className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700"
+              >
+                ← Back to Database
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h1 className="text-3xl font-bold text-gray-800 mb-8">Database</h1>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+              {databases.map(({ id, name, icon, route }) => (
+                <div
+                  key={id}
+                  onClick={() => handleCardClick({ id, name, icon, route })}
+                  className={cardStyle}
+                >
+                  {icon}
+                  <h2 className="text-xl font-semibold mb-2">{name}</h2>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

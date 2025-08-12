@@ -1,110 +1,117 @@
 const express = require("express");
 const router = express.Router();
+const mongoose = require("mongoose"); // Import mongoose
 const Reminder = require("../models/Reminder");
 
-// Helper: Format date to MM/DD/YYYY string
-function formatDate(dateString) {
-  const d = new Date(dateString);
-  return [
-    ("0" + (d.getMonth() + 1)).slice(-2),
-    ("0" + d.getDate()).slice(-2),
-    d.getFullYear(),
-  ].join("/");
-}
-
-// Add a new reminder
-router.post("/", async (req, res) => {
-  try {
-    const { date, reminder } = req.body;
-
-    if (!date || !reminder) {
-      return res
-        .status(400)
-        .json({ message: "Date and reminder text are required." });
-    }
-
-    const formattedDate = formatDate(date);
-
-    const newReminder = new Reminder({ date: formattedDate, reminder });
-    const savedReminder = await newReminder.save();
-    res.status(201).json(savedReminder);
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error adding reminder", error: error.message });
-  }
-});
-
-// Get all reminders
+// GET /api/reminders - Fetch all reminders
 router.get("/", async (req, res) => {
   try {
-    const reminders = await Reminder.find();
+    const reminders = await Reminder.find().sort({ date: 1 }); // Sort by date, or as preferred
     res.json(reminders);
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error fetching reminders", error: error.message });
+  } catch (err) {
+    console.error("❌ Failed to fetch reminders:", err);
+    res.status(500).json({ message: "Internal Server Error" });
   }
 });
 
-// Delete all reminders
-router.delete("/", async (req, res) => {
+// POST /api/reminders
+router.post("/", async (req, res) => {
+  const { date, reminder } = req.body;
+
+  if (!date || !reminder) {
+    return res.status(400).json({ message: "Date and reminder are required." });
+  }
+
   try {
-    await Reminder.deleteMany({});
-    res.json({ message: "All reminders cleared" });
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error clearing reminders", error: error.message });
+    const newReminder = new Reminder({ date, reminder });
+    await newReminder.save();
+    res.status(201).json({ message: "Reminder saved successfully." });
+  } catch (err) {
+    console.error("❌ Failed to save reminder:", err);
+    res.status(500).json({ message: "Internal Server Error" });
   }
 });
 
-// Delete a single reminder by ID
-router.delete("/:id", async (req, res) => {
-  try {
-    const deletedReminder = await Reminder.findByIdAndDelete(req.params.id);
-    if (!deletedReminder) {
-      return res.status(404).json({ message: "Reminder not found" });
-    }
-    res.json({ message: "Reminder deleted successfully" });
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error deleting reminder", error: error.message });
-  }
-});
-
-// Update a reminder by ID
+// PUT /api/reminders/:id - Update a reminder
 router.put("/:id", async (req, res) => {
+  const { id } = req.params;
+  const { date, reminder } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({ message: "Invalid reminder ID." });
+  }
+
+  if (!date || !reminder) {
+    return res
+      .status(400)
+      .json({ message: "Date and reminder are required for update." });
+  }
+
   try {
-    let { date, reminder } = req.body;
-
-    if (!date || !reminder) {
-      return res
-        .status(400)
-        .json({ message: "Date and reminder text are required." });
-    }
-
-    // Format date if needed
-    if (date.includes("-")) {
-      date = formatDate(date);
-    }
-
     const updatedReminder = await Reminder.findByIdAndUpdate(
-      req.params.id,
+      id,
       { date, reminder },
-      { new: true }
+      { new: true, runValidators: true } // Return the updated document and run schema validators
     );
 
     if (!updatedReminder) {
-      return res.status(404).json({ message: "Reminder not found" });
+      return res.status(404).json({ message: "Reminder not found." });
     }
 
-    res.json(updatedReminder);
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error updating reminder", error: error.message });
+    res.json({
+      message: "Reminder updated successfully.",
+      reminder: updatedReminder,
+    });
+  } catch (err) {
+    console.error("❌ Failed to update reminder:", err);
+    if (err.name === "ValidationError") {
+      return res.status(400).json({ message: err.message });
+    }
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+
+// DELETE /api/reminders/testdelete - DIAGNOSTIC ROUTE
+router.delete("/testdelete", async (req, res) => {
+  // const { id } = req.params; // No ID in this test route
+
+  // if (!mongoose.Types.ObjectId.isValid(id)) {
+  //   return res.status(400).json({ message: "Invalid reminder ID for test." });
+  // }
+
+  try {
+    // const deletedReminder = await Reminder.findByIdAndDelete(id); // Cannot delete without an ID
+
+    // if (!deletedReminder) {
+    //   return res.status(404).json({ message: "Reminder not found for test." });
+    // }
+
+    res.json({ message: "Test delete route reached successfully." });
+  } catch (err) {
+    console.error("❌ Error in test delete route:", err);
+    res.status(500).json({ message: "Internal Server Error in test delete" });
+  }
+});
+
+// Original DELETE /api/reminders/:id - Delete a reminder
+router.delete("/:id", async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({ message: "Invalid reminder ID." });
+  }
+
+  try {
+    const deletedReminder = await Reminder.findByIdAndDelete(id);
+
+    if (!deletedReminder) {
+      return res.status(404).json({ message: "Reminder not found." });
+    }
+
+    res.json({ message: "Reminder deleted successfully." });
+  } catch (err) {
+    console.error("❌ Failed to delete reminder:", err);
+    res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

@@ -1,181 +1,249 @@
-// src/components/ReminderDB.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import Navbar from "./Navbar";
+import Navbar from "./Navbar"; // Assuming Navbar is in the same directory
+import { useNavigate } from "react-router-dom";
 
 const ReminderDB = () => {
   const [reminders, setReminders] = useState([]);
-  const [editingId, setEditingId] = useState(null);
-  const [editDate, setEditDate] = useState("");
-  const [editReminder, setEditReminder] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [currentReminder, setCurrentReminder] = useState({
+    _id: null,
+    date: "",
+    reminder: "",
+  });
+  const navigate = useNavigate();
 
-  const fetchReminders = async () => {
+  const fetchAllReminders = async () => {
+    setIsLoading(true);
+    setError(null);
     try {
       const res = await axios.get("http://localhost:5001/api/reminders");
       setReminders(res.data);
     } catch (error) {
-      console.error("Error fetching reminders:", error);
+      setError("Failed to fetch reminders. Please try again later.");
+      console.error("Error fetching all reminders:", error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchReminders();
+    fetchAllReminders();
   }, []);
 
-  const deleteReminder = async (id) => {
-    try {
-      await axios.delete(`http://localhost:5001/api/reminders/${id}`);
-      setReminders((prev) => prev.filter((rem) => rem._id !== id));
-      alert("Reminder deleted successfully");
-    } catch (error) {
-      console.error("Error deleting reminder:", error);
-      alert("Failed to delete reminder");
+  const handleEdit = (reminderToEdit) => {
+    setCurrentReminder({ ...reminderToEdit });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateReminder = async (e) => {
+    e.preventDefault();
+    if (!currentReminder.date || !currentReminder.reminder.trim()) {
+      alert("Date and reminder text cannot be empty.");
+      return;
     }
-  };
-
-  const startEdit = (reminder) => {
-    setEditingId(reminder._id);
-    const [month, day, year] = reminder.date.split("/");
-    setEditDate(`${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`);
-    setEditReminder(reminder.reminder);
-  };
-
-  const cancelEdit = () => {
-    setEditingId(null);
-    setEditDate("");
-    setEditReminder("");
-  };
-
-  const saveEdit = async (id) => {
-    if (!editDate || !editReminder.trim()) {
-      alert("Please fill out both fields.");
+    // Basic dd/MM/yyyy validation (can be enhanced with date-fns if needed)
+    const datePattern = /^\d{2}\/\d{2}\/\d{4}$/;
+    if (!datePattern.test(currentReminder.date)) {
+      alert("Invalid date format. Please use DD/MM/YYYY.");
       return;
     }
 
     try {
-      const d = new Date(editDate);
-      const formattedDate = [
-        ("0" + (d.getMonth() + 1)).slice(-2),
-        ("0" + d.getDate()).slice(-2),
-        d.getFullYear(),
-      ].join("/");
-
-      await axios.put(`http://localhost:5001/api/reminders/${id}`, {
-        date: formattedDate,
-        reminder: editReminder,
-      });
-
-      alert("Reminder updated successfully");
-      cancelEdit();
-      fetchReminders();
-    } catch (error) {
-      console.error("Error updating reminder:", error);
-      alert("Failed to update reminder");
+      setIsLoading(true); // Optional: show loading state
+      await axios.put(
+        `http://localhost:5001/api/reminders/${currentReminder._id}`,
+        {
+          date: currentReminder.date,
+          reminder: currentReminder.reminder.trim(),
+        }
+      );
+      alert("Reminder updated successfully.");
+      setIsEditModalOpen(false);
+      fetchAllReminders();
+    } catch (err) {
+      console.error("Error updating reminder:", err);
+      // Use a more specific error message if available from backend
+      alert(err.response?.data?.message || "Failed to update reminder.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  return (
-    <div className="bg-gray-50 min-h-screen">
-      <Navbar />
-      <div className="p-6 max-w-5xl mx-auto">
-        <h2 className="text-3xl font-semibold mb-6 text-gray-700 text-center">
-          All Reminders Database
-        </h2>
+  const handleModalInputChange = (e) => {
+    const { name, value } = e.target;
+    setCurrentReminder((prev) => ({ ...prev, [name]: value }));
+  };
 
-        <table className="min-w-full bg-white rounded-md shadow-md">
-          <thead>
-            <tr>
-              <th className="py-3 px-6 bg-yellow-400 text-left text-white font-bold">
-                Date
-              </th>
-              <th className="py-3 px-6 bg-yellow-400 text-left text-white font-bold">
-                Reminder
-              </th>
-              <th className="py-3 px-6 bg-yellow-400 text-center text-white font-bold">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {reminders.length === 0 ? (
-              <tr>
-                <td colSpan="3" className="text-center py-6 text-gray-500">
-                  No reminders found.
-                </td>
-              </tr>
-            ) : (
-              reminders.map((rem) => (
-                <tr key={rem._id} className="border-b hover:bg-gray-50">
-                  <td className="py-3 px-6">
-                    {editingId === rem._id ? (
-                      <input
-                        type="date"
-                        value={editDate}
-                        onChange={(e) => setEditDate(e.target.value)}
-                        className="border border-gray-300 rounded px-2 py-1"
-                      />
-                    ) : (
-                      rem.date
-                    )}
-                  </td>
+  const handleDelete = async (id) => {
+    if (window.confirm("Are you sure you want to delete this reminder?")) {
+      try {
+        setIsLoading(true); // Optional: show loading state during delete
+        await axios.delete(`http://localhost:5001/api/reminders/${id}`);
+        alert("Reminder deleted successfully.");
+        fetchAllReminders(); // Re-fetch to update the list
+      } catch (err) {
+        console.error("Error deleting reminder:", err);
+        setError(err.response?.data?.message || "Failed to delete reminder.");
+        // alert("Failed to delete reminder."); // Or use the setError state
+      } finally {
+        setIsLoading(false);
+      }
+    }
+  };
 
-                  <td className="py-3 px-6">
-                    {editingId === rem._id ? (
-                      <input
-                        type="text"
-                        value={editReminder}
-                        onChange={(e) => setEditReminder(e.target.value)}
-                        placeholder="Edit reminder..."
-                        className="border border-gray-300 rounded px-2 py-1 w-full"
-                      />
-                    ) : (
-                      rem.reminder
-                    )}
-                  </td>
-
-                  <td className="py-3 px-6 text-center">
-                    {editingId === rem._id ? (
-                      <>
-                        <button
-                          onClick={() => saveEdit(rem._id)}
-                          className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded mr-2"
-                        >
-                          Save
-                        </button>
-                        <button
-                          onClick={cancelEdit}
-                          className="bg-gray-400 hover:bg-gray-500 text-white px-3 py-1 rounded"
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          onClick={() => startEdit(rem)}
-                          className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded mr-2"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() =>
-                            window.confirm(
-                              "Are you sure you want to delete this reminder?"
-                            ) && deleteReminder(rem._id)
-                          }
-                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
-                        >
-                          Delete
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navbar />
+        <div className="p-6">
+          <div
+            className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
+            role="alert"
+          >
+            <strong className="font-bold">Error!</strong>
+            <span className="block sm:inline"> {error}</span>
+            <button
+              className="bg-red-500 text-white px-4 py-2 rounded mt-2"
+              onClick={fetchAllReminders}
+            >
+              Retry
+            </button>
+          </div>
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="p-6">
+        <div className="flex justify-end mb-4">
+          <button
+            onClick={() => navigate("/database")}
+            className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700"
+          >
+            ← Back to Database
+          </button>
+        </div>
+        <h1 className="text-3xl font-semibold text-gray-800 mb-6">
+          All Reminders
+        </h1>
+        {isLoading ? (
+          <p>Loading reminders...</p>
+        ) : reminders.length === 0 ? (
+          <p className="text-gray-500">No reminders found.</p>
+        ) : (
+          <div className="overflow-x-auto shadow-md rounded-lg">
+            <table className="min-w-full bg-white">
+              <thead className="bg-blue-900 text-white">
+                <tr>
+                  <th className="py-3 px-6 text-left text-xs font-medium uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="py-3 px-6 text-left text-xs font-medium uppercase tracking-wider">
+                    Reminder
+                  </th>
+                  <th className="py-3 px-6 text-left text-xs font-medium uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {reminders.map((reminder) => (
+                  <tr key={reminder._id} className="hover:bg-gray-50">
+                    <td className="py-4 px-6 whitespace-nowrap">
+                      {reminder.date}
+                    </td>
+                    <td className="py-4 px-6">{reminder.reminder}</td>
+                    <td className="py-4 px-6 whitespace-nowrap">
+                      <button
+                        onClick={() => handleEdit(reminder)} // Pass the whole reminder object
+                        className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-1 px-3 rounded text-xs mr-2"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(reminder._id)}
+                        className="bg-red-500 hover:bg-red-600 text-white font-bold py-1 px-3 rounded text-xs"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Edit Reminder Modal */}
+      {isEditModalOpen && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex justify-center items-center z-50">
+          <div className="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+            <h2 className="text-2xl font-semibold mb-6 text-gray-800">
+              Edit Reminder
+            </h2>
+            <form onSubmit={handleUpdateReminder}>
+              <div className="mb-4">
+                <label
+                  htmlFor="edit-date"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
+                  Date (DD/MM/YYYY)
+                </label>
+                <input
+                  type="text"
+                  id="edit-date"
+                  name="date"
+                  value={currentReminder.date}
+                  onChange={handleModalInputChange}
+                  className="border border-gray-300 p-2 rounded w-full focus:ring-blue-700 focus:border-blue-700"
+                  placeholder="DD/MM/YYYY"
+                  required
+                />
+              </div>
+              <div className="mb-6">
+                <label
+                  htmlFor="edit-reminder"
+                  className="block text-sm font-medium text-gray-700 mb-1"
+                >
+                  Reminder Text
+                </label>
+                <textarea
+                  id="edit-reminder"
+                  name="reminder"
+                  value={currentReminder.reminder}
+                  onChange={handleModalInputChange}
+                  rows="3"
+                  className="border border-gray-300 p-2 rounded w-full focus:ring-blue-700 focus:border-blue-700"
+                  required
+                ></textarea>
+              </div>
+              <div className="flex justify-end space-x-3">
+                <button
+                  type="button"
+                  onClick={() => setIsEditModalOpen(false)}
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="bg-blue-800 hover:bg-blue-900 text-white font-semibold py-2 px-4 rounded"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
